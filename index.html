@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>工場搬入受付管理</title>
+<style>
+:root{
+  --bg:#F0F2F7;--surface:#fff;--border:#E2E5EF;
+  --text-primary:#1A1D2E;--text-secondary:#6B7080;--text-muted:#A8ADBE;
+  --blue:#3B6FE8;--blue-light:#EEF3FD;--blue-dark:#2553C7;
+  --green:#16A34A;--green-light:#F0FDF4;
+  --yellow:#D97706;--yellow-light:#FFFBEB;
+  --red:#DC2626;--red-light:#FEF2F2;
+  --gray-light:#F3F4F8;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06);
+  --shadow:0 4px 16px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
+  --r:12px;--rs:8px;--rl:16px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Hiragino Sans','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text-primary);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;}
+
+/* ===== HEADER ===== */
+.hdr{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);height:54px;display:flex;align-items:center;padding:0 20px;gap:16px;box-shadow:var(--shadow-sm);}
+.hdr-logo{font-size:15px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;}
+.hdr-logo span{color:var(--blue);}
+.mode-sw{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:3px;gap:3px;margin-left:auto;}
+.mode-btn{padding:5px 16px;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;color:var(--text-secondary);border:none;background:transparent;font-family:inherit;transition:all .18s;white-space:nowrap;}
+.mode-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:var(--shadow-sm);}
+.mode-btn.t-active{color:var(--blue);}
+.mode-btn.f-active{color:var(--green);}
+
+/* ===== SCREENS ===== */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ===== TRANSPORT ===== */
+.t-wrap{max-width:640px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+.t-tabs{display:flex;background:var(--border);border-radius:11px;padding:3px;gap:3px;margin-bottom:1.5rem;}
+.t-tab{flex:1;text-align:center;padding:8px 6px;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;color:var(--text-secondary);border:none;background:transparent;font-family:inherit;transition:all .15s;}
+.t-tab.active{background:var(--surface);color:var(--blue);box-shadow:var(--shadow-sm);}
+.t-panel{display:none;}
+.t-panel.active{display:block;}
+
+/* ===== FACTORY LAYOUT ===== */
+.f-wrap{display:flex;min-height:calc(100vh - 54px);}
+.f-sidebar{width:200px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:14px 10px;position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto;}
+.f-sidebar-lbl{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.1em;padding:4px 10px 10px;}
+.sb-btn{display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;border:none;border-radius:var(--rs);background:transparent;color:var(--text-secondary);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;text-align:left;transition:all .15s;margin-bottom:2px;}
+.sb-btn:hover{background:var(--gray-light);color:var(--text-primary);}
+.sb-btn.active{background:var(--blue-light);color:var(--blue);}
+.sb-btn .ico{font-size:15px;width:18px;text-align:center;}
+.f-main{flex:1;min-width:0;padding:1.75rem 2rem 4rem;}
+.f-panel{display:none;}
+.f-panel.active{display:block;}
+
+/* ===== PAGE HEADER ===== */
+.pg-title{font-size:20px;font-weight:800;letter-spacing:-.4px;margin-bottom:3px;}
+.pg-sub{font-size:13px;color:var(--text-secondary);margin-bottom:1.5rem;}
+.sec-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+
+/* ===== DATE ROW ===== */
+.date-row{display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:9px 13px;margin-bottom:1.25rem;box-shadow:var(--shadow-sm);}
+.date-row input[type=date]{border:none;outline:none;font-size:14px;background:transparent;color:var(--text-primary);font-family:inherit;flex:1;}
+.date-row input[type=month]{border:none;outline:none;font-size:14px;background:transparent;color:var(--text-primary);font-family:inherit;flex:1;}
+.da{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:20px;padding:0 3px;line-height:1;transition:color .15s;user-select:none;}
+.da:hover{color:var(--text-primary);}
+
+/* ===== CARD ===== */
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+
+/* ===== PIT ===== */
+.pit-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.pit-row:last-child{margin-bottom:0;}
+.pit-label{font-size:13px;font-weight:700;color:var(--text-secondary);width:94px;flex-shrink:0;}
+.pit-bar-wrap{flex:1;border-radius:8px;height:18px;background:var(--border);position:relative;overflow:hidden;}
+.pit-bar-used{position:absolute;left:0;top:0;height:18px;background:#D8DCE8;}
+.pit-bar-rem{position:absolute;top:0;height:18px;transition:width .3s;}
+.pit-bar-rem.plenty{background:var(--blue);}
+.pit-bar-rem.mid{background:#F59E0B;}
+.pit-bar-rem.low{background:var(--red);}
+.pit-num{font-size:13px;color:var(--text-primary);width:78px;text-align:right;flex-shrink:0;font-weight:700;}
+
+/* ===== SLOTS ===== */
+.slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:1.25rem;}
+.slot{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--rs);padding:10px 6px;cursor:pointer;text-align:center;transition:all .15s;box-shadow:var(--shadow-sm);}
+.slot:hover:not(.full){border-color:var(--blue);background:var(--blue-light);}
+.slot.selected{border-color:var(--blue);background:var(--blue-light);box-shadow:0 0 0 3px rgba(59,111,232,.12);}
+.slot.full{background:var(--gray-light);opacity:.5;pointer-events:none;}
+.slot-time{font-size:12px;font-weight:700;}
+.slot.selected .slot-time{color:var(--blue-dark);}
+.slot-remain{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.slot-remain-red{font-size:11px;font-weight:700;color:var(--red);margin-top:2px;}
+.slot-remain-yellow{font-size:11px;font-weight:700;color:var(--yellow);margin-top:2px;}
+.slot-remain-green{font-size:11px;color:var(--green);margin-top:2px;}
+
+/* ===== FORM ===== */
+.form-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-sm);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-row.single{grid-template-columns:1fr;}
+.form-group{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.form-group label{font-size:12px;color:var(--text-secondary);font-weight:700;}
+.form-group input,.form-group select,.form-group textarea{width:100%;min-width:0;box-sizing:border-box;font-size:14px;padding:9px 11px;border:1.5px solid var(--border);border-radius:var(--rs);background:var(--bg);color:var(--text-primary);font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--blue);background:var(--surface);box-shadow:0 0 0 3px rgba(59,111,232,.1);}
+.form-group textarea{resize:vertical;min-height:60px;}
+
+/* ===== BUTTONS ===== */
+.btn{width:100%;padding:13px;border-radius:var(--r);border:none;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(59,111,232,.28);}
+.btn-primary:hover:not(:disabled){background:var(--blue-dark);}
+.btn-primary:disabled{background:var(--border);color:var(--text-muted);cursor:not-allowed;box-shadow:none;}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{background:#15803D;}
+.btn-sm{width:auto;padding:7px 14px;font-size:13px;border-radius:var(--rs);}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text-secondary);}
+.btn-outline:hover{border-color:var(--text-secondary);color:var(--text-primary);}
+.btn-danger{background:transparent;border:1.5px solid #FECACA;color:var(--red);}
+.btn-danger:hover{background:var(--red-light);}
+
+/* ===== SUCCESS ===== */
+.success-card{display:none;background:var(--surface);border:2px solid var(--green);border-radius:var(--rl);padding:2rem 1.5rem;text-align:center;box-shadow:var(--shadow);}
+.success-icon{font-size:36px;margin-bottom:10px;}
+.success-title{font-size:18px;font-weight:800;margin-bottom:5px;}
+.success-sub{font-size:13px;color:var(--text-secondary);}
+.success-detail{background:var(--green-light);border-radius:var(--rs);padding:12px 14px;margin:14px 0;text-align:left;font-size:13px;color:#15803D;line-height:2.1;}
+
+/* ===== BADGES ===== */
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;}
+.badge.pending{background:var(--yellow-light);color:var(--yellow);}
+.badge.approved{background:var(--green-light);color:var(--green);}
+.badge.rejected{background:var(--gray-light);color:var(--text-muted);}
+.badge.cancelled{background:var(--red-light);color:var(--red);}
+
+/* ===== BOOKING CARDS (factory) ===== */
+.bk-list{display:flex;flex-direction:column;gap:8px;}
+.bk-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow-sm);}
+.bk-card.pending{border-left:4px solid var(--yellow);}
+.bk-card.approved{border-left:4px solid var(--green);}
+.bk-card.rejected{border-left:4px solid var(--border);opacity:.55;}
+.bk-card.cancelled{border-left:4px solid var(--red);opacity:.6;}
+.bk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.bk-title{font-size:14px;font-weight:700;}
+.bk-title-clickable{cursor:pointer;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px;transition:color .15s,text-decoration-color .15s;}
+.bk-title-clickable:hover{color:var(--blue);text-decoration-color:var(--blue);}
+.bk-meta{font-size:12px;color:var(--text-secondary);line-height:2.1;}
+.bk-actions{display:flex;gap:7px;margin-top:10px;}
+.act-btn{flex:1;padding:9px;border-radius:var(--rs);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:none;transition:all .15s;}
+.act-btn.approve{background:var(--green);color:#fff;}
+.act-btn.approve:hover{opacity:.88;}
+.act-btn.reject{background:var(--gray-light);color:var(--text-secondary);border:1.5px solid var(--border);}
+.act-btn.reject:hover{background:var(--red-light);color:var(--red);border-color:#FECACA;}
+.pit-sel{margin-top:10px;}
+.pit-sel label{font-size:12px;color:var(--text-muted);font-weight:700;display:block;margin-bottom:5px;}
+.pit-sel select{width:100%;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:var(--rs);background:var(--bg);font-family:inherit;outline:none;}
+.approved-pit{font-size:12px;color:var(--green);margin-top:6px;font-weight:700;}
+.notify-note{font-size:11px;color:var(--text-muted);margin-top:6px;background:var(--gray-light);border-radius:6px;padding:6px 10px;}
+
+/* ===== MY BOOKINGS (transport) ===== */
+.my-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:8px;box-shadow:var(--shadow-sm);}
+.my-card.cancelled{opacity:.55;}
+.my-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.my-meta{font-size:12px;color:var(--text-secondary);line-height:2.1;}
+.my-actions{display:flex;gap:6px;margin-top:10px;}
+.cancel-confirm{display:none;margin-top:10px;background:var(--red-light);border:1.5px solid #FECACA;border-radius:var(--rs);padding:12px 14px;}
+.cc-text{font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px;}
+.cc-actions{display:flex;gap:8px;}
+
+/* ===== DASHBOARD ===== */
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.5rem;}
+.dash-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:18px 16px;box-shadow:var(--shadow-sm);}
+.dash-num{font-size:32px;font-weight:800;letter-spacing:-1.5px;line-height:1;}
+.dash-num.warn{color:var(--yellow);}
+.dash-num.ok{color:var(--green);}
+.dash-lbl{font-size:12px;color:var(--text-muted);margin-top:6px;font-weight:600;}
+.pend-dates{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;}
+.date-item{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--rs);box-shadow:var(--shadow-sm);transition:all .15s;}
+.date-item.has-p{border-color:#FCD34D;background:var(--yellow-light);cursor:pointer;}
+.date-item.has-p:hover{box-shadow:var(--shadow);}
+.date-item.all-ok{border-color:#86EFAC;background:var(--green-light);}
+.di-date{font-size:13px;font-weight:700;}
+.di-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
+.di-badge.warn{background:#FEF3C7;color:var(--yellow);}
+.di-badge.ok{background:var(--green-light);color:var(--green);}
+.di-badge.none{background:var(--gray-light);color:var(--text-muted);}
+
+/* ===== SUMMARY ===== */
+.sum-tabs{display:flex;gap:6px;margin-bottom:1rem;}
+.sum-tab{padding:7px 16px;font-size:13px;font-weight:700;border-radius:var(--rs);cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text-secondary);font-family:inherit;transition:all .15s;}
+.sum-tab.active{border-color:var(--blue);background:var(--blue);color:#fff;}
+.sum-table{width:100%;border-collapse:collapse;font-size:15px;}
+.sum-table th{text-align:left;font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;padding:0 0 10px;border-bottom:1.5px solid var(--border);}
+.sum-table td{padding:12px 0;border-bottom:1px solid var(--bg);}
+.sum-table tr:last-child td{border-bottom:none;}
+.sum-table .num{text-align:right;font-weight:700;}
+.sum-total{display:flex;justify-content:space-between;padding:12px 0 0;border-top:2px solid var(--text-primary);font-weight:800;font-size:16px;margin-top:6px;}
+
+/* ===== SETTINGS ===== */
+.stg-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.stg-rows{display:flex;flex-direction:column;gap:7px;}
+.stg-row{display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--rs);box-shadow:var(--shadow-sm);}
+.stg-lbl{font-size:13px;font-weight:600;color:var(--text-secondary);flex:1;}
+.stg-input{font-size:14px;padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--rs);background:var(--bg);color:var(--text-primary);font-family:inherit;outline:none;width:72px;text-align:center;font-weight:700;}
+.stg-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,111,232,.1);}
+.stg-unit{font-size:12px;color:var(--text-muted);width:18px;font-weight:600;}
+.save-ok{font-size:12px;color:var(--green);margin-top:8px;display:none;font-weight:700;}
+
+/* ===== MONITOR ===== */
+.mon-wrap{background:#0f1117;border-radius:var(--rl);padding:1.5rem 1.75rem 1.75rem;}
+.mon-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;border-bottom:1px solid #1e2130;padding-bottom:.75rem;}
+.mon-date{font-size:15px;font-weight:800;color:#fff;}
+.mon-time{font-size:32px;font-weight:800;color:#fff;letter-spacing:-1px;}
+.mon-pits{display:flex;gap:8px;margin-bottom:1.25rem;}
+.mon-pit{flex:1;background:#1a1d28;border:1px solid #252836;border-radius:var(--rs);padding:10px 12px;}
+.mon-pit-name{font-size:10px;color:#454860;font-weight:700;margin-bottom:6px;}
+.mpbar{background:#0a0c12;border-radius:4px;height:5px;overflow:hidden;margin-bottom:5px;position:relative;}
+.mpbar-used{position:absolute;left:0;top:0;height:5px;background:#1e2130;}
+.mpbar-rem{position:absolute;top:0;height:5px;}
+.mpbar-rem.plenty{background:#3B82F6;}
+.mpbar-rem.mid{background:#F59E0B;}
+.mpbar-rem.low{background:#EF4444;}
+.mon-pit-num{font-size:11px;color:#444;}
+.mon-pit-num span{color:#888;font-weight:700;}
+.mon-sched{display:flex;flex-direction:column;gap:5px;}
+.mon-row{display:flex;gap:12px;align-items:stretch;}
+.mon-tl{width:104px;flex-shrink:0;display:flex;align-items:center;justify-content:flex-end;}
+.mon-tt{font-size:11px;font-weight:700;color:#333;text-align:right;line-height:1.45;}
+.mon-tt.cur{color:#3B82F6;}
+.mon-con{display:flex;flex-direction:column;align-items:center;width:14px;flex-shrink:0;}
+.mon-dot{width:8px;height:8px;border-radius:50%;background:#1e2130;flex-shrink:0;margin-top:12px;}
+.mon-dot.cur{background:#3B82F6;box-shadow:0 0 6px #3B82F6;}
+.mon-dot.has{background:#22C55E;}
+.mon-line{flex:1;width:1px;background:#1a1d28;margin:3px 0;}
+.mon-ct{flex:1;padding-bottom:5px;}
+.mon-items{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0;}
+.mon-item{background:#1a1d28;border:1px solid #252836;border-radius:var(--rs);padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:150px;flex:1;}
+.mon-item.cur{border-color:#3B82F6;}
+.mon-waste{font-size:14px;font-weight:800;color:#fff;}
+.mon-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+.mon-tag{font-size:11px;color:#444;background:#14161e;border-radius:4px;padding:2px 7px;white-space:nowrap;}
+.mon-tag span{color:#aaa;font-weight:700;}
+.mon-vol{font-size:16px;font-weight:800;color:#22C55E;letter-spacing:-.5px;}
+.mon-empty{padding:8px;color:#1e2130;font-size:12px;}
+
+/* ===== MODAL ===== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--rl);padding:1.75rem 1.5rem;width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 48px rgba(0,0,0,.15);}
+.modal-title{font-size:17px;font-weight:800;}
+.modal-actions{display:flex;gap:8px;}
+
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--text-muted);font-size:14px;}
+
+/* ===== まとめ承認バー ===== */
+.bulk-bar{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-sm);flex-wrap:wrap;}
+.bulk-bar-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0;}
+.bulk-check-all{width:16px;height:16px;cursor:pointer;accent-color:var(--blue);}
+.bulk-lbl{font-size:13px;font-weight:600;color:var(--text-secondary);}
+.bulk-count{font-size:13px;font-weight:800;color:var(--blue);}
+.bulk-pit-sel{font-size:13px;padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--rs);background:var(--bg);font-family:inherit;outline:none;min-width:180px;}
+.bulk-pit-sel:focus{border-color:var(--blue);}
+.bulk-approve-btn{padding:8px 18px;background:var(--green);color:#fff;border:none;border-radius:var(--rs);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;transition:opacity .15s;}
+.bulk-approve-btn:hover{opacity:.88;}
+.bulk-approve-btn:disabled{background:var(--border);color:var(--text-muted);cursor:not-allowed;}
+.bk-card-wrap{display:flex;align-items:flex-start;gap:10px;}
+.bk-check{width:16px;height:16px;margin-top:3px;flex-shrink:0;cursor:pointer;accent-color:var(--blue);}
+.bk-check:disabled{opacity:.3;cursor:default;}
+.bk-card-wrap .bk-card{flex:1;margin-bottom:0;}
+
+/* ===== 業者マスタ ===== */
+.vendor-add-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:1.25rem;box-shadow:var(--shadow-sm);}
+.vendor-add-title{font-size:13px;font-weight:700;color:var(--text-secondary);margin-bottom:12px;}
+.vendor-add-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;}
+.vendor-list{display:flex;flex-direction:column;gap:6px;}
+.vendor-item{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--rs);box-shadow:var(--shadow-sm);}
+.vendor-name{font-size:14px;font-weight:700;flex:1;}
+.vendor-vehicle{font-size:12px;color:var(--text-muted);width:110px;}
+.vendor-email{font-size:12px;color:var(--text-muted);flex:1;}
+.vendor-del{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px;transition:all .15s;line-height:1;}
+.vendor-del:hover{background:var(--red-light);color:var(--red);}
+
+/* ===== 配車表出力 ===== */
+.dispatch-bar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;}
+.dispatch-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--rs);font-size:13px;font-weight:700;color:var(--text-secondary);cursor:pointer;font-family:inherit;transition:all .15s;box-shadow:var(--shadow-sm);}
+.dispatch-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light);}
+
+/* ===== 却下フォーム ===== */
+.reject-form{margin-top:10px;background:var(--red-light);border:1.5px solid #FECACA;border-radius:var(--rs);padding:12px 14px;}
+.reject-reason{width:100%;font-size:13px;padding:8px 10px;border:1.5px solid #FECACA;border-radius:var(--rs);background:#fff;font-family:inherit;outline:none;resize:vertical;min-height:60px;margin-bottom:8px;}
+.reject-reason:focus{border-color:var(--red);}
+.reject-actions{display:flex;gap:8px;justify-content:flex-end;}
+
+/* =====================================================
+   スマホ対応（〜640px）
+   ===================================================== */
+@media (max-width: 640px) {
+  /* ヘッダー：ロゴとモード切替が窮屈にならないように */
+  .hdr { padding: 0 12px; gap: 8px; }
+  .hdr-logo { font-size: 14px; margin-right: 0; }
+  .mode-btn { padding: 6px 12px; }
+
+  /* 運搬側の余白を詰める */
+  .t-wrap { padding: 1rem 0.75rem 6.5rem; }
+
+  /* 時間枠をコンパクトに：3列維持しつつ高さを抑える */
+  .slot-grid { gap: 6px; margin-bottom: 1rem; }
+  .slot { padding: 8px 4px; }
+  .slot-time { font-size: 13px; }
+  .slot-remain, .slot-remain-red, .slot-remain-yellow, .slot-remain-green { font-size: 11px; margin-top: 1px; }
+
+  /* タップ領域を広げる：入力欄・ドロップダウンの高さUP */
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px;          /* iOSの自動ズーム防止（16px未満だと拡大される） */
+    padding: 12px 12px;
+  }
+  .form-group label { font-size: 13px; }
+
+  /* 予約ボタンを画面下に固定して常に押せるように */
+  #t-panel-new #t-submitBtn {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    z-index: 40;
+    box-shadow: 0 4px 16px rgba(59,111,232,.4);
+  }
+
+  /* 成功カード表示時はフォームごと消えるので固定ボタンも隠す */
+  #t-panel-new.submitted #t-submitBtn { display: none; }
+
+  /* 予約確認・変更タブのボタンも押しやすく */
+  .t-tab { padding: 10px 6px; font-size: 14px; }
+
+  /* ピット残量バーのラベル幅を縮小 */
+  .pit-label { width: 84px; font-size: 11px; }
+  .pit-num { width: 64px; }
+}
+
+/* ===== 数値ステッパー（量入力の −/＋） ===== */
+.stepper { display: flex; align-items: stretch; gap: 0; }
+.stepper input[type=number] {
+  width: 100%; min-width: 0; text-align: center;
+  border-radius: 0;
+  border-left: none; border-right: none;
+  -moz-appearance: textfield;
+}
+.stepper input[type=number]::-webkit-outer-spin-button,
+.stepper input[type=number]::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.stepper-btn {
+  flex-shrink: 0;
+  width: 44px;
+  border: 1.5px solid var(--border);
+  background: var(--gray-light);
+  color: var(--text-secondary);
+  font-size: 20px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  user-select: none;
+  transition: background .15s, color .15s;
+}
+.stepper-btn:first-child { border-radius: var(--rs) 0 0 var(--rs); }
+.stepper-btn:last-child { border-radius: 0 var(--rs) var(--rs) 0; }
+.stepper-btn:hover { background: var(--blue-light); color: var(--blue); }
+.stepper-btn:active { background: var(--blue); color: #fff; }
+
+/* ===== 予約カードをタップ可能に ===== */
+.my-card { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+.my-card:hover, .my-card:active { border-color: var(--blue); box-shadow: var(--shadow); }
+.my-card.cancelled { cursor: default; }
+.my-card.cancelled:hover { border-color: var(--border); box-shadow: var(--shadow-sm); }
+
+/* ===== 予約詳細モーダル ===== */
+.detail-modal { max-width: 420px; padding: 0; overflow: hidden; }
+.detail-modal-header {
+  padding: 1.5rem 1.5rem 1.25rem;
+  background: var(--blue-light);
+  border-bottom: 1.5px solid var(--border);
+}
+.detail-modal-company { font-size: 22px; font-weight: 800; letter-spacing: -.4px; margin-bottom: 4px; }
+.detail-modal-vehicle { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+.detail-modal-badge { margin-top: 10px; }
+.detail-modal-body { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 14px; }
+.detail-row { display: flex; align-items: flex-start; gap: 14px; }
+.detail-row-icon { font-size: 22px; width: 30px; flex-shrink: 0; text-align: center; line-height: 1.4; }
+.detail-row-content { flex: 1; min-width: 0; }
+.detail-row-label { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 2px; }
+.detail-row-value { font-size: 18px; font-weight: 700; color: var(--text-primary); line-height: 1.4; }
+.detail-row-value.small { font-size: 15px; font-weight: 600; }
+.detail-note-box { background: var(--gray-light); border-radius: var(--rs); padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+.detail-reject-box { background: var(--red-light); border-radius: var(--rs); padding: 12px 14px; font-size: 14px; color: var(--red); font-weight: 600; line-height: 1.6; }
+.detail-modal-footer { padding: 1rem 1.5rem 1.5rem; display: flex; gap: 8px; }
+
+/* =====================================================
+   工場側 スマホ対応（〜640px）
+   サイドバー → 上部の横スクロールタブに切り替え
+   ===================================================== */
+@media (max-width: 640px) {
+  .f-wrap { flex-direction: column; }
+
+  /* サイドバーを横スクロールのタブバーに */
+  .f-sidebar {
+    width: 100%;
+    height: auto;
+    position: sticky;
+    top: 54px;
+    z-index: 30;
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px;
+    gap: 4px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .f-sidebar-lbl { display: none; }
+  .sb-btn {
+    width: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 8px 14px;
+    margin-bottom: 0;
+    font-size: 13px;
+  }
+
+  /* コンテンツは縦1カラム */
+  .f-main { padding: 1rem 0.75rem 4rem; }
+
+  /* ダッシュボードのカードは2列に */
+  .dash-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dash-num { font-size: 26px; }
+
+  /* 設定の2カラムを1カラムに */
+  .stg-grid { grid-template-columns: 1fr; gap: 1rem; }
+
+  /* 業者マスタの登録フォームを縦積みに */
+  .vendor-add-row { grid-template-columns: 1fr; gap: 10px; }
+  .vendor-item { flex-wrap: wrap; }
+  .vendor-vehicle { width: auto; }
+
+  /* まとめ承認バー：ピット選択を全幅に */
+  .bulk-bar { gap: 8px; }
+  .bulk-pit-sel { min-width: 0; flex: 1 1 100%; }
+
+  /* モニター：ピットカードを折り返し */
+  .mon-pits { flex-wrap: wrap; }
+  .mon-pit { flex: 1 1 30%; min-width: 100px; }
+  .mon-tl { width: 72px; }
+  .mon-time { font-size: 24px; }
+}
+
+/* モーダルが画面端に張り付かないよう余白（全画面サイズ共通） */
+.modal-overlay { padding: 16px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">🏭 <span>工場</span>搬入受付管理</div>
+  <div class="mode-sw">
+    <button class="mode-btn active t-active" id="btn-transport" onclick="switchMode('transport')">🚛 運搬側</button>
+    <button class="mode-btn" id="btn-factory" onclick="switchMode('factory')">🏭 工場側</button>
+  </div>
+</header>
+
+<!-- ===== 運搬側 ===== -->
+<div class="screen active" id="screen-transport">
+  <div class="t-wrap">
+    <div class="t-tabs">
+      <button class="t-tab active" onclick="switchTTab('new',this)">新規予約</button>
+      <button class="t-tab" onclick="switchTTab('mybookings',this)">予約確認・変更</button>
+    </div>
+
+    <div class="t-panel active" id="t-panel-new">
+      <div class="pg-title">搬入予約</div>
+      <div class="pg-sub">時間枠を選んで予約内容を入力してください</div>
+      <div class="date-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <button class="da" onclick="moveDate('t-date',-1,onTDateChange)">‹</button>
+        <input type="date" id="t-date" onchange="onTDateChange()"/>
+        <button class="da" onclick="moveDate('t-date',1,onTDateChange)">›</button>
+      </div>
+      <div id="t-mainForm">
+        <div class="sec-title">ピット残量</div>
+        <div class="card" style="margin-bottom:1.25rem;"><div id="t-pitStatus"></div></div>
+        <div class="sec-title">時間枠を選択</div>
+        <div class="slot-grid" id="t-slotGrid"></div>
+        <div class="sec-title">搬入情報</div>
+        <div class="form-card">
+          <div class="form-row">
+            <div class="form-group"><label>業者名</label>
+              <select id="t-company" onchange="onCompanyChange()"><option value="">選択してください</option><option value="__manual__">✏️ 手入力する</option></select>
+              <input type="text" id="t-company-manual" placeholder="業者名を入力" style="display:none;margin-top:6px;"/>
+            </div>
+            <div class="form-group"><label>車両</label>
+              <select id="t-vehicle"><option value="">選択</option><option>4tトラック</option><option>4t吸引車</option><option>大型吸引車</option></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>ごみの種類</label>
+              <select id="t-waste"><option value="">選択</option><option>汚泥</option><option>がれき類</option><option>ガラスコンクリ他</option><option>廃プラスチック類</option><option>金属くず類</option><option>繊維くず</option><option>紙くず類</option><option>ダンボール紙類</option><option>木くず</option><option>廃酸廃アルカリ</option><option>廃油</option><option>鉱さい</option><option>もえがら</option><option>ばいじん</option><option>動植物性残渣</option><option>処理水</option><option>水道水</option><option>地下水</option><option>電力</option><option>ガソリン</option><option>軽油</option><option>灯油</option><option>LPG</option><option>コピー用紙</option></select>
+            </div>
+            <div class="form-group"><label>量 (㎥)</label>
+              <div class="stepper">
+                <button type="button" class="stepper-btn" onclick="stepVolume(-0.5)">−</button>
+                <input type="number" id="t-volume" placeholder="0" min="0" step="0.5"/>
+                <button type="button" class="stepper-btn" onclick="stepVolume(0.5)">＋</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-row single"><div class="form-group"><label>メールアドレス</label><input type="email" id="t-email" placeholder="tanaka@example.com"/></div></div>
+          <div class="form-row single"><div class="form-group"><label>備考</label><textarea id="t-note" placeholder="特記事項があれば入力してください"></textarea></div></div>
+        </div>
+        <button class="btn btn-primary" id="t-submitBtn" disabled onclick="transportSubmit()">予約する</button>
+      </div>
+      <div class="success-card" id="t-success">
+        <div class="success-icon">✅</div>
+        <div class="success-title">予約を送信しました</div>
+        <div class="success-sub">工場側の承認後、メールで通知が届きます</div>
+        <div class="success-detail" id="t-successDetail"></div>
+        <button class="btn btn-outline btn-sm" style="margin:0 auto;" onclick="transportReset()">新しい予約を入れる</button>
+      </div>
+    </div>
+
+    <div class="t-panel" id="t-panel-mybookings">
+      <div class="pg-title">予約確認・変更</div>
+      <div class="pg-sub">予約の変更やキャンセルができます</div>
+      <div class="date-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <button class="da" onclick="moveDate('my-date',-1,renderMyBookings)">‹</button>
+        <input type="date" id="my-date" onchange="renderMyBookings()"/>
+        <button class="da" onclick="moveDate('my-date',1,renderMyBookings)">›</button>
+      </div>
+      <div id="myBookingList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 工場側 ===== -->
+<div class="screen" id="screen-factory">
+  <div class="f-wrap">
+
+    <!-- サイドバー -->
+    <nav class="f-sidebar">
+      <div class="f-sidebar-lbl">工場管理</div>
+      <button class="sb-btn active" id="sb-dashboard" onclick="switchFTab('dashboard','sb-dashboard')">
+        <span class="ico">📊</span>ダッシュボード
+      </button>
+      <button class="sb-btn" id="sb-bookings" onclick="switchFTab('bookings','sb-bookings')">
+        <span class="ico">📋</span>予約一覧
+      </button>
+      <button class="sb-btn" id="sb-summary" onclick="switchFTab('summary','sb-summary')">
+        <span class="ico">📈</span>集計
+      </button>
+      <button class="sb-btn" id="sb-monitor" onclick="switchFTab('monitor','sb-monitor')">
+        <span class="ico">📺</span>モニター
+      </button>
+      <button class="sb-btn" id="sb-settings" onclick="switchFTab('settings','sb-settings')">
+        <span class="ico">⚙️</span>設定
+      </button>
+      <button class="sb-btn" id="sb-vendors" onclick="switchFTab('vendors','sb-vendors')">
+        <span class="ico">🏢</span>業者マスタ
+      </button>
+    </nav>
+
+    <!-- メインコンテンツ -->
+    <div class="f-main">
+
+      <!-- ダッシュボード -->
+      <div class="f-panel active" id="f-panel-dashboard">
+        <div class="pg-title">ダッシュボード</div>
+        <div class="pg-sub" id="f-dash-date"></div>
+        <div class="dash-grid" id="f-dashCards"></div>
+        <div class="sec-title" style="margin-bottom:10px;">日付別 未承認状況</div>
+        <div class="pend-dates" id="f-pendingDates"></div>
+      </div>
+
+      <!-- 予約一覧 -->
+      <div class="f-panel" id="f-panel-bookings">
+        <div class="pg-title">予約一覧</div>
+        <div class="pg-sub">日付を選んで搬入予約を確認・承認してください</div>
+        <div class="date-row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <button class="da" onclick="moveDate('f-date',-1,renderBookings)">‹</button>
+          <input type="date" id="f-date" onchange="renderBookings()"/>
+          <button class="da" onclick="moveDate('f-date',1,renderBookings)">›</button>
+        </div>
+        <div class="dispatch-bar">
+          <button class="dispatch-btn" onclick="exportDispatch()">📋 配車表をCSV出力</button>
+        </div>
+        <!-- まとめ承認バー -->
+        <div class="bulk-bar" id="bulkBar">
+          <div class="bulk-bar-left">
+            <input type="checkbox" class="bulk-check-all" id="checkAll" onclick="toggleCheckAll()"/>
+            <span class="bulk-lbl">未承認を選択</span>
+            <span class="bulk-count" id="bulkCount" style="display:none;"></span>
+          </div>
+          <select class="bulk-pit-sel" id="bulkPit">
+            <option value="">ピットを選択（まとめ承認用）</option>
+            <option value="-1">ピットは個別に設定</option>
+          </select>
+          <button class="bulk-approve-btn" id="bulkApproveBtn" disabled onclick="bulkApprove()">まとめて承認</button>
+        </div>
+        <div id="f-bookingList" class="bk-list"></div>
+      </div>
+
+      <!-- 集計 -->
+      <div class="f-panel" id="f-panel-summary">
+        <div class="pg-title">集計</div>
+        <div class="pg-sub">承認済み搬入の集計を表示します</div>
+        <div class="sum-tabs">
+          <button class="sum-tab active" onclick="switchSumTab('daily',this)">日次</button>
+          <button class="sum-tab" onclick="switchSumTab('monthly',this)">月次</button>
+        </div>
+        <div id="sum-panel-daily">
+          <div class="date-row">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <button class="da" onclick="moveDate('s-sum-date',-1,renderSummary)">‹</button>
+            <input type="date" id="s-sum-date" onchange="renderSummary()"/>
+            <button class="da" onclick="moveDate('s-sum-date',1,renderSummary)">›</button>
+          </div>
+          <div id="summaryContent"></div>
+        </div>
+        <div id="sum-panel-monthly" style="display:none;">
+          <div class="date-row">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <button class="da" onclick="moveMonth(-1)">‹</button>
+            <input type="month" id="s-sum-month" onchange="renderMonthlySummary()"/>
+            <button class="da" onclick="moveMonth(1)">›</button>
+          </div>
+          <div id="monthlySummaryContent"></div>
+        </div>
+      </div>
+
+      <!-- モニター -->
+      <div class="f-panel" id="f-panel-monitor">
+        <div class="pg-title">搬入モニター</div>
+        <div class="pg-sub">今日のリアルタイム搬入状況</div>
+        <div class="mon-wrap">
+          <div class="mon-top">
+            <div class="mon-date" id="monTopDate"></div>
+            <div class="mon-time" id="monTopTime"></div>
+          </div>
+          <div class="mon-pits" id="monPitRow"></div>
+          <div class="mon-sched" id="monSchedule"></div>
+        </div>
+      </div>
+
+      <!-- 設定 -->
+      <div class="f-panel" id="f-panel-settings">
+        <div class="pg-title">設定</div>
+        <div class="pg-sub">日付ごとのピット残量・時間枠数を設定します</div>
+        <div class="date-row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <button class="da" onclick="moveDate('s-date',-1,loadSettings)">‹</button>
+          <input type="date" id="s-date" onchange="loadSettings()"/>
+          <button class="da" onclick="moveDate('s-date',1,loadSettings)">›</button>
+        </div>
+        <div class="stg-grid">
+          <div>
+            <div class="sec-title" style="margin-bottom:8px;">ピット残量</div>
+            <div class="stg-rows" id="settingsPanel"></div>
+          </div>
+          <div>
+            <div class="sec-title" style="margin-bottom:8px;">時間枠・枠数</div>
+            <div class="stg-rows" id="slotSettingsPanel"></div>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;">
+          <button class="btn btn-green" style="max-width:180px;" onclick="saveSettings()">保存する</button>
+          <div class="save-ok" id="saveOk">✓ 保存しました</div>
+        </div>
+      </div>
+
+      <!-- 業者マスタ -->
+      <div class="f-panel" id="f-panel-vendors">
+        <div class="pg-title">業者マスタ</div>
+        <div class="pg-sub">搬入業者を登録・管理します</div>
+        <div class="vendor-add-card">
+          <div class="vendor-add-title">新規業者を登録</div>
+          <div class="vendor-add-row">
+            <div class="form-group"><label>業者名</label><input type="text" id="v-name" placeholder="〇〇運輸"/></div>
+            <div class="form-group"><label>よく使う車両</label>
+              <select id="v-vehicle"><option value="">選択</option><option>4tトラック</option><option>4t吸引車</option><option>大型吸引車</option></select>
+            </div>
+            <div class="form-group"><label>メールアドレス</label><input type="email" id="v-email" placeholder="info@example.com"/></div>
+            <button class="btn btn-primary btn-sm" style="height:38px;white-space:nowrap;" onclick="addVendorUI()">追加</button>
+          </div>
+        </div>
+        <div class="sec-title" style="margin-bottom:8px;">登録済み業者</div>
+        <div id="vendorList"></div>
+      </div>
+
+    </div><!-- /f-main -->
+  </div><!-- /f-wrap -->
+</div><!-- /screen-factory -->
+
+<!-- 変更モーダル -->
+<div class="modal-overlay" id="editModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">予約を変更する</div>
+    <div class="form-group"><label>日付</label><input type="date" id="edit-date"/></div>
+    <div class="form-group"><label>時間枠</label><select id="edit-slot"></select></div>
+    <div class="form-group"><label>備考</label><textarea id="edit-note" placeholder="変更理由など"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary btn-sm" style="flex:2" onclick="saveEdit()">変更を保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 予約詳細モーダル -->
+<div class="modal-overlay" id="detailModal" onclick="if(event.target===this)closeDetailModal()">
+  <div class="modal detail-modal" id="detailModalContent"></div>
+</div>
+
+<script>
+// =====================================================
+// dateUtils.js : 日付処理ユーティリティ
+// 日付の生成・計算・整形はすべてこのファイル経由で行う。
+// JST(UTC+9)基準で統一し、toISOString()のUTCズレを防ぐ。
+// =====================================================
+const DateUtils = (() => {
+
+  /** Dateオブジェクト → "YYYY-MM-DD"（JST基準） */
+  function toDateStr(d) {
+    const jst = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+    return jst.toISOString().split("T")[0];
+  }
+
+  /** 今日の日付文字列（JST） */
+  function todayStr() {
+    return toDateStr(new Date());
+  }
+
+  /** "YYYY-MM-DD" に n 日加算した文字列を返す（タイムゾーン安全） */
+  function addDays(dateStr, n) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + n);
+    const pad = (x) => String(x).padStart(2, "0");
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  }
+
+  /** n 日前の日付文字列（負数なら未来） */
+  function daysAgo(n) {
+    return addDays(todayStr(), -n);
+  }
+
+  /** "YYYY-MM-DD" → "6月10日（火）" */
+  function formatJa(dateStr) {
+    const [y, mo, d] = dateStr.split("-").map(Number);
+    const w = ["日", "月", "火", "水", "木", "金", "土"];
+    const dt = new Date(y, mo - 1, d);
+    return `${mo}月${d}日（${w[dt.getDay()]}）`;
+  }
+
+  /** "YYYY-MM-DD" → "6/10（火）" */
+  function formatJaShort(dateStr) {
+    const [y, mo, d] = dateStr.split("-").map(Number);
+    const w = ["日", "月", "火", "水", "木", "金", "土"];
+    const dt = new Date(y, mo - 1, d);
+    return `${mo}/${d}（${w[dt.getDay()]}）`;
+  }
+
+  /** 2桁ゼロ埋め */
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  /** 現在の "YYYY-MM" （月選択input用） */
+  function currentMonthStr() {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+  }
+
+  /** "YYYY-MM" に n ヶ月加算 */
+  function addMonths(monthStr, n) {
+    const [y, m] = monthStr.split("-").map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  }
+
+  return { toDateStr, todayStr, addDays, daysAgo, formatJa, formatJaShort, pad2, currentMonthStr, addMonths };
+})();
+
+// =====================================================
+// store.js : データ層
+// 予約・業者・日別設定のデータはすべてこのファイルに閉じる。
+// 画面側(app.js)は Store.xxx() 経由でのみデータに触れること。
+// 将来サーバー接続する際は、このファイルの中身だけを
+// fetch ベースのAPI呼び出しに差し替えればよい。
+// =====================================================
+
+// ---- 定数（マジックストリング排除）----
+const STATUS = Object.freeze({
+  PENDING:   "pending",    // 未承認
+  APPROVED:  "approved",   // 承認済
+  REJECTED:  "rejected",   // 却下
+  CANCELLED: "cancelled",  // キャンセル
+});
+
+const PIT_DEFAULTS = Object.freeze([
+  { name: "受入ピット1", max: 86.5 },
+  { name: "受入ピット2", max: 62.5 },
+  { name: "受入ピット3", max: 62.5 },
+  { name: "改質ピット",   max: 75   },
+  { name: "静定ピット",   max: 87.5 },
+]);
+
+const TIMES = Object.freeze([
+  "8:00〜9:00", "9:00〜10:00", "10:00〜11:00", "11:00〜12:00",
+  "12:00〜13:00", "13:00〜14:00", "14:00〜15:00", "15:00〜16:00", "16:00〜17:00",
+]);
+
+const DEFAULT_SLOT_CAP = 3;
+
+const Store = (() => {
+  const today = DateUtils.todayStr();
+  const ago = DateUtils.daysAgo;
+
+  // =====================================================
+  // 内部状態（このスコープの外から直接触らない）
+  // =====================================================
+  let bookings = [
+    // 今日 - 未承認多め（デモで承認操作を見せやすい）
+    { id: 1,  date: today,   time: "8:00〜9:00",   company: "山田運輸",   vehicle: "4tトラック",  waste: "汚泥",             volume: 2.5, email: "yamada@example.com", note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 2,  date: today,   time: "8:00〜9:00",   company: "東洋建材",   vehicle: "4t吸引車",    waste: "がれき類",         volume: 3.0, email: "toyo@example.com",   note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 3,  date: today,   time: "9:00〜10:00",  company: "田中商事",   vehicle: "4t吸引車",    waste: "廃プラスチック類", volume: 1.5, email: "tanaka@example.com", note: "急ぎ対応希望", status: STATUS.PENDING,  pit: null },
+    { id: 4,  date: today,   time: "10:00〜11:00", company: "鈴木物流",   vehicle: "大型吸引車",  waste: "廃油",             volume: 4.0, email: "suzuki@example.com", note: "",            status: STATUS.APPROVED, pit: 3 },
+    { id: 5,  date: today,   time: "10:00〜11:00", company: "山田運輸",   vehicle: "4tトラック",  waste: "木くず",           volume: 2.0, email: "yamada@example.com", note: "",            status: STATUS.APPROVED, pit: 0 },
+    { id: 6,  date: today,   time: "11:00〜12:00", company: "中央環境",   vehicle: "大型吸引車",  waste: "汚泥",             volume: 6.0, email: "chuo@example.com",   note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 7,  date: today,   time: "13:00〜14:00", company: "東洋建材",   vehicle: "4tトラック",  waste: "ガラスコンクリ他", volume: 3.5, email: "toyo@example.com",   note: "",            status: STATUS.APPROVED, pit: 1 },
+    { id: 8,  date: today,   time: "14:00〜15:00", company: "田中商事",   vehicle: "4t吸引車",    waste: "金属くず類",       volume: 1.0, email: "tanaka@example.com", note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 9,  date: today,   time: "14:00〜15:00", company: "西日本運輸", vehicle: "4tトラック",  waste: "廃プラスチック類", volume: 2.0, email: "nishi@example.com",  note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 10, date: today,   time: "15:00〜16:00", company: "鈴木物流",   vehicle: "大型吸引車",  waste: "汚泥",             volume: 5.5, email: "suzuki@example.com", note: "",            status: STATUS.APPROVED, pit: 2 },
+    // 明日 - 予約入り
+    { id: 11, date: ago(-1), time: "8:00〜9:00",   company: "山田運輸",   vehicle: "4tトラック",  waste: "汚泥",             volume: 2.0, email: "yamada@example.com", note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 12, date: ago(-1), time: "9:00〜10:00",  company: "中央環境",   vehicle: "大型吸引車",  waste: "廃油",             volume: 4.5, email: "chuo@example.com",   note: "",            status: STATUS.PENDING,  pit: null },
+    { id: 13, date: ago(-1), time: "10:00〜11:00", company: "東洋建材",   vehicle: "4t吸引車",    waste: "がれき類",         volume: 3.0, email: "toyo@example.com",   note: "",            status: STATUS.PENDING,  pit: null },
+    // 昨日 - 全承認済み
+    { id: 14, date: ago(1),  time: "8:00〜9:00",   company: "山田運輸",   vehicle: "4tトラック",  waste: "汚泥",             volume: 2.5, email: "yamada@example.com", note: "",            status: STATUS.APPROVED, pit: 0 },
+    { id: 15, date: ago(1),  time: "9:00〜10:00",  company: "田中商事",   vehicle: "4t吸引車",    waste: "廃プラスチック類", volume: 1.5, email: "tanaka@example.com", note: "",            status: STATUS.APPROVED, pit: 1 },
+    { id: 16, date: ago(1),  time: "10:00〜11:00", company: "鈴木物流",   vehicle: "大型吸引車",  waste: "廃油",             volume: 5.0, email: "suzuki@example.com", note: "",            status: STATUS.APPROVED, pit: 3 },
+    { id: 17, date: ago(1),  time: "13:00〜14:00", company: "中央環境",   vehicle: "大型吸引車",  waste: "汚泥",             volume: 6.0, email: "chuo@example.com",   note: "",            status: STATUS.APPROVED, pit: 2 },
+    { id: 18, date: ago(1),  time: "14:00〜15:00", company: "西日本運輸", vehicle: "4tトラック",  waste: "木くず",           volume: 2.0, email: "nishi@example.com",  note: "",            status: STATUS.APPROVED, pit: 0 },
+    // 一昨日
+    { id: 19, date: ago(2),  time: "9:00〜10:00",  company: "東洋建材",   vehicle: "4t吸引車",    waste: "がれき類",         volume: 3.0, email: "toyo@example.com",   note: "",            status: STATUS.APPROVED, pit: 1 },
+    { id: 20, date: ago(2),  time: "11:00〜12:00", company: "山田運輸",   vehicle: "4tトラック",  waste: "汚泥",             volume: 2.0, email: "yamada@example.com", note: "",            status: STATUS.APPROVED, pit: 0 },
+  ];
+  let nextBookingId = 21;
+
+  let vendors = [
+    { id: 1, name: "山田運輸",   vehicle: "4tトラック", email: "yamada@example.com" },
+    { id: 2, name: "田中商事",   vehicle: "4t吸引車",   email: "tanaka@example.com" },
+    { id: 3, name: "鈴木物流",   vehicle: "大型吸引車", email: "suzuki@example.com" },
+    { id: 4, name: "中央環境",   vehicle: "大型吸引車", email: "chuo@example.com" },
+    { id: 5, name: "東洋建材",   vehicle: "4t吸引車",   email: "toyo@example.com" },
+    { id: 6, name: "西日本運輸", vehicle: "4tトラック", email: "nishi@example.com" },
+  ];
+  let nextVendorId = 7;
+
+  // 日付ごとの手動設定（設定画面で保存したときだけ入る）
+  const pitOverrides = {};      // { "YYYY-MM-DD": [残量, ...] }
+  const slotCapOverrides = {};  // { "YYYY-MM-DD": [枠数, ...] }
+
+  // =====================================================
+  // 予約 : 取得
+  // =====================================================
+  function getAllBookings() {
+    return bookings;
+  }
+  function getBookingsByDate(date) {
+    return bookings.filter((b) => b.date === date);
+  }
+  function getBooking(id) {
+    return bookings.find((b) => b.id === id) || null;
+  }
+  /** キャンセル・却下を除いた有効予約 */
+  function getActiveBookings(date) {
+    return bookings.filter(
+      (b) => b.date === date && b.status !== STATUS.REJECTED && b.status !== STATUS.CANCELLED
+    );
+  }
+  function getApprovedBookings(date) {
+    return bookings.filter((b) => b.date === date && b.status === STATUS.APPROVED);
+  }
+  function getApprovedBookingsByMonth(year, month) {
+    return bookings.filter((b) => {
+      const [by, bm] = b.date.split("-").map(Number);
+      return by === year && bm === month && b.status === STATUS.APPROVED;
+    });
+  }
+  function getPendingBookings(date) {
+    return bookings.filter((b) => b.date === date && b.status === STATUS.PENDING);
+  }
+  function countPendingAll() {
+    return bookings.filter((b) => b.status === STATUS.PENDING).length;
+  }
+  /** 今日以降で有効予約がある日付一覧（昇順） */
+  function getUpcomingDates(fromDate) {
+    return [...new Set(
+      bookings
+        .filter((b) => b.date >= fromDate && b.status !== STATUS.CANCELLED && b.status !== STATUS.REJECTED)
+        .map((b) => b.date)
+    )].sort();
+  }
+
+  // =====================================================
+  // 予約 : 変更（すべての書き込みはここを通る）
+  // =====================================================
+  function addBooking({ date, time, company, vehicle, waste, volume, email, note }) {
+    const booking = {
+      id: nextBookingId++,
+      date, time, company, vehicle, waste, volume, email, note,
+      status: STATUS.PENDING,
+      pit: null,
+    };
+    bookings.push(booking);
+    return booking;
+  }
+
+  function approveBooking(id, pitIndex) {
+    const b = getBooking(id);
+    if (!b) return false;
+    b.pit = pitIndex;
+    b.status = STATUS.APPROVED;
+    delete pitOverrides[b.date]; // 手動設定を破棄し実績から再計算
+    return true;
+  }
+
+  function rejectBooking(id, reason) {
+    const b = getBooking(id);
+    if (!b) return false;
+    b.status = STATUS.REJECTED;
+    b.rejectReason = reason;
+    return true;
+  }
+
+  function cancelBooking(id) {
+    const b = getBooking(id);
+    if (!b) return null;
+    b.status = STATUS.CANCELLED;
+    delete pitOverrides[b.date];
+    return b;
+  }
+
+  function updateBooking(id, { date, time, note }) {
+    const b = getBooking(id);
+    if (!b) return false;
+    if (date !== undefined) b.date = date;
+    if (time !== undefined) b.time = time;
+    if (note !== undefined) b.note = note;
+    return true;
+  }
+
+  // =====================================================
+  // ピット残量・時間枠
+  // =====================================================
+  /** その日のピット残量。手動設定があればそれを、なければ承認実績から計算 */
+  function getPitRemains(date) {
+    if (pitOverrides[date]) return pitOverrides[date];
+    const used = PIT_DEFAULTS.map(() => 0);
+    bookings
+      .filter((b) => b.date === date && b.status === STATUS.APPROVED && b.pit !== null)
+      .forEach((b) => { used[b.pit] += b.volume; });
+    return PIT_DEFAULTS.map((p, i) => Math.max(0, p.max - used[i]));
+  }
+
+  function getSlotCaps(date) {
+    return slotCapOverrides[date] || TIMES.map(() => DEFAULT_SLOT_CAP);
+  }
+
+  /** その時間枠の残り枠数 */
+  function getSlotRemain(date, timeIndex) {
+    const caps = getSlotCaps(date);
+    const booked = bookings.filter(
+      (b) => b.date === date && b.time === TIMES[timeIndex]
+        && b.status !== STATUS.REJECTED && b.status !== STATUS.CANCELLED
+    ).length;
+    return Math.max(0, caps[timeIndex] - booked);
+  }
+
+  function saveDaySettings(date, pitValues, slotCaps) {
+    pitOverrides[date] = PIT_DEFAULTS.map((p, i) => {
+      const v = pitValues[i];
+      return isNaN(v) ? p.max : Math.min(v, p.max);
+    });
+    slotCapOverrides[date] = TIMES.map((_, i) => {
+      const v = slotCaps[i];
+      return isNaN(v) ? DEFAULT_SLOT_CAP : Math.max(0, v);
+    });
+  }
+
+  // =====================================================
+  // 業者マスタ
+  // =====================================================
+  function getVendors() {
+    return vendors;
+  }
+  function findVendorByName(name) {
+    return vendors.find((v) => v.name === name) || null;
+  }
+  /** 戻り値: { ok: boolean, error?: string } */
+  function addVendor({ name, vehicle, email }) {
+    if (!name) return { ok: false, error: "業者名を入力してください" };
+    if (findVendorByName(name)) return { ok: false, error: "同じ業者名がすでに登録されています" };
+    vendors.push({ id: nextVendorId++, name, vehicle, email });
+    return { ok: true };
+  }
+  function deleteVendor(id) {
+    const v = vendors.find((x) => x.id === id);
+    if (!v) return null;
+    vendors = vendors.filter((x) => x.id !== id);
+    return v;
+  }
+  function getVendor(id) {
+    return vendors.find((x) => x.id === id) || null;
+  }
+
+  // =====================================================
+  // 公開API
+  // =====================================================
+  return {
+    // 予約取得
+    getAllBookings, getBookingsByDate, getBooking,
+    getActiveBookings, getApprovedBookings, getApprovedBookingsByMonth,
+    getPendingBookings, countPendingAll, getUpcomingDates,
+    // 予約変更
+    addBooking, approveBooking, rejectBooking, cancelBooking, updateBooking,
+    // ピット・枠
+    getPitRemains, getSlotCaps, getSlotRemain, saveDaySettings,
+    // 業者
+    getVendors, findVendorByName, addVendor, deleteVendor, getVendor,
+  };
+})();
+
+// =====================================================
+// app.js : UI層
+// 画面の描画とイベント処理のみを担当する。
+// データの取得・変更は必ず Store / DateUtils を経由する。
+// =====================================================
+
+const today = DateUtils.todayStr();
+
+// ---- ステータス表示ラベル ----
+const STATUS_LABEL_FACTORY = {
+  [STATUS.PENDING]:   "未承認",
+  [STATUS.APPROVED]:  "承認済",
+  [STATUS.REJECTED]:  "却下",
+  [STATUS.CANCELLED]: "キャンセル",
+};
+const STATUS_LABEL_TRANSPORT = {
+  [STATUS.PENDING]:   "承認待ち",
+  [STATUS.APPROVED]:  "承認済",
+  [STATUS.REJECTED]:  "却下",
+  [STATUS.CANCELLED]: "キャンセル済",
+};
+const STATUS_SORT_ORDER = {
+  [STATUS.PENDING]: 0, [STATUS.APPROVED]: 1, [STATUS.REJECTED]: 2, [STATUS.CANCELLED]: 3,
+};
+
+// =====================================================
+// 初期値セット
+// =====================================================
+document.getElementById("t-date").value = today;
+document.getElementById("t-date").min = today;          // 過去日への新規予約を防ぐ
+document.getElementById("edit-date").min = today;       // 変更時も過去日は選べない
+document.getElementById("my-date").value = today;
+document.getElementById("f-date").value = today;
+document.getElementById("s-date").value = today;
+document.getElementById("s-sum-date").value = today;
+document.getElementById("f-dash-date").textContent = "今日: " + today.replace(/-/g, "/");
+document.getElementById("s-sum-month").value = DateUtils.currentMonthStr();
+
+// =====================================================
+// 画面切り替え
+// =====================================================
+function switchMode(mode) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document.getElementById("screen-" + mode).classList.add("active");
+  document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active", "t-active", "f-active"));
+  const btn = document.getElementById("btn-" + mode);
+  btn.classList.add("active", mode === "transport" ? "t-active" : "f-active");
+  if (mode === "factory") { renderDashboard(); renderBookings(); renderSummary(); loadSettings(); }
+}
+
+function switchFTab(panel, btnId) {
+  document.querySelectorAll(".sb-btn").forEach((b) => b.classList.remove("active"));
+  document.getElementById(btnId).classList.add("active");
+  document.querySelectorAll(".f-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById("f-panel-" + panel).classList.add("active");
+  if (panel === "settings") loadSettings();
+  if (panel === "summary") renderSummary();
+  if (panel === "dashboard") renderDashboard();
+  if (panel === "monitor") { renderMonitor(); monUpdateClock(); }
+}
+
+function switchTTab(panel, el) {
+  document.querySelectorAll(".t-tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".t-panel").forEach((p) => p.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("t-panel-" + panel).classList.add("active");
+  if (panel === "mybookings") renderMyBookings();
+}
+
+function moveDate(inputId, delta, fn) {
+  const el = document.getElementById(inputId);
+  let next = DateUtils.addDays(el.value || today, delta);
+  if (el.min && next < el.min) next = el.min;  // min指定がある入力は過去に戻れない
+  el.value = next;
+  fn();
+}
+
+// =====================================================
+// 運搬側 : 新規予約
+// =====================================================
+let tSelectedSlot = null;
+
+function renderPitStatus(date) {
+  const remains = Store.getPitRemains(date);
+  document.getElementById("t-pitStatus").innerHTML = PIT_DEFAULTS.map((p, i) => {
+    const rem = remains[i];
+    const usedPct = Math.min(((p.max - rem) / p.max) * 100, 100);
+    const remPct = Math.max(100 - usedPct, 0);
+    const cls = remPct > 50 ? "plenty" : remPct > 20 ? "mid" : "low";
+    const numColor = remPct > 50 ? "var(--blue)" : remPct > 20 ? "var(--yellow)" : "var(--red)";
+    return `<div class="pit-row"><div class="pit-label">${p.name}</div><div class="pit-bar-wrap"><div class="pit-bar-used" style="width:${usedPct}%"></div><div class="pit-bar-rem ${cls}" style="left:${usedPct}%;width:${remPct}%"></div></div><div class="pit-num" style="color:${numColor}">残 ${rem.toFixed(1)}㎥</div></div>`;
+  }).join("");
+}
+
+function onTDateChange() {
+  const date = document.getElementById("t-date").value;
+  tSelectedSlot = null;
+  renderPitStatus(date);
+  renderTSlots();
+  checkTSubmit();
+}
+
+function renderTSlots() {
+  const date = document.getElementById("t-date").value;
+  document.getElementById("t-slotGrid").innerHTML = TIMES.map((t, i) => {
+    const remain = Store.getSlotRemain(date, i);
+    const full = remain === 0;
+    const remainCls = full ? "" : remain === 1 ? "slot-remain-red" : remain === 2 ? "slot-remain-yellow" : "slot-remain-green";
+    const remainTxt = full ? "満枠" : `残${remain}枠`;
+    return `<div class="slot${tSelectedSlot === i ? " selected" : ""}${full ? " full" : ""}" onclick="selectTSlot(${i})"><div class="slot-time">${t}</div><div class="slot-remain ${remainCls}">${remainTxt}</div></div>`;
+  }).join("");
+}
+
+function selectTSlot(i) { tSelectedSlot = i; renderTSlots(); checkTSubmit(); }
+function checkTSubmit() { document.getElementById("t-submitBtn").disabled = tSelectedSlot === null; }
+
+/** 量(㎥)を delta だけ増減する。0未満にはしない。0.5刻みに丸める */
+function stepVolume(delta) {
+  const el = document.getElementById("t-volume");
+  let v = parseFloat(el.value) || 0;
+  v = Math.max(0, Math.round((v + delta) * 2) / 2);
+  el.value = v;
+}
+
+function transportSubmit() {
+  const sel = document.getElementById("t-company");
+  const manual = document.getElementById("t-company-manual");
+  const company = sel.value === "__manual__" ? (manual.value.trim() || "未入力") : sel.value || "未入力";
+  const vehicle = document.getElementById("t-vehicle").value;
+  const waste = document.getElementById("t-waste").value;
+  const volume = parseFloat(document.getElementById("t-volume").value) || 0;
+  const email = document.getElementById("t-email").value || "未入力";
+  const note = document.getElementById("t-note").value;
+  const date = document.getElementById("t-date").value;
+  const time = TIMES[tSelectedSlot];
+  if (!vehicle) { alert("車両を選択してください"); return; }
+  if (!waste) { alert("ごみの種類を選択してください"); return; }
+
+  Store.addBooking({ date, time, company, vehicle, waste, volume, email, note });
+
+  document.getElementById("t-successDetail").innerHTML =
+    `📅 ${date}<br>🕐 ${time}<br>🏢 ${company}<br>🚛 ${vehicle}　${volume}㎥<br>🗑 ${waste}<br>📧 ${email}${note ? `<br>📝 ${note}` : ""}`;
+  document.getElementById("t-mainForm").style.display = "none";
+  document.getElementById("t-success").style.display = "block";
+  document.getElementById("t-panel-new").classList.add("submitted");
+}
+
+function transportReset() {
+  tSelectedSlot = null;
+  ["t-company-manual", "t-volume", "t-email", "t-note"].forEach((id) => document.getElementById(id).value = "");
+  document.getElementById("t-company").value = "";
+  document.getElementById("t-company-manual").style.display = "none";
+  document.getElementById("t-vehicle").value = "";
+  document.getElementById("t-waste").value = "";
+  document.getElementById("t-mainForm").style.display = "block";
+  document.getElementById("t-success").style.display = "none";
+  document.getElementById("t-panel-new").classList.remove("submitted");
+  const date = document.getElementById("t-date").value;
+  renderPitStatus(date);
+  renderTSlots();
+  checkTSubmit();
+}
+
+// =====================================================
+// 運搬側 : 予約確認・変更
+// =====================================================
+let editingId = null;
+
+function renderMyBookings() {
+  const date = document.getElementById("my-date").value;
+  const list = Store.getBookingsByDate(date).sort((a, b) => TIMES.indexOf(a.time) - TIMES.indexOf(b.time));
+  const el = document.getElementById("myBookingList");
+  if (!list.length) { el.innerHTML = `<div class="empty-state">この日の予約はありません</div>`; return; }
+  el.innerHTML = list.map((b) => {
+    const canEdit = b.status === STATUS.PENDING;
+    const isCancelled = b.status === STATUS.CANCELLED;
+    return `<div class="my-card${isCancelled ? " cancelled" : ""}" id="mycard-${b.id}" onclick="openDetailModal(${b.id})">
+      <div class="my-hdr"><div style="font-size:14px;font-weight:700;">${b.company} / ${b.vehicle}</div><span class="badge ${b.status}">${STATUS_LABEL_TRANSPORT[b.status] || b.status}</span></div>
+      <div class="my-meta">🕐 ${b.time}<br>🗑 ${b.waste}　📦 ${b.volume}㎥${b.note ? `<br>📝 ${b.note}` : ""}${b.status === STATUS.APPROVED && b.pit !== null ? `<br>📍 ${PIT_DEFAULTS[b.pit].name}` : ""}</div>
+      ${b.status === STATUS.REJECTED ? `<div style="font-size:12px;color:var(--red);margin-top:8px;background:var(--red-light);border-radius:6px;padding:8px 10px;font-weight:600;">❌ 却下されました${b.rejectReason ? `<br><span style="font-weight:400;">理由: ${b.rejectReason}</span>` : ""}</div>` : ""}
+      ${isCancelled ? `<div style="font-size:12px;color:var(--red);margin-top:8px;font-weight:600;">キャンセル済みです</div>` : ""}
+      ${!isCancelled ? `<div class="my-actions" id="myactions-${b.id}" onclick="event.stopPropagation()">
+        ${canEdit ? `<button class="btn btn-outline btn-sm" onclick="openEdit(${b.id})">変更する</button>` : ""}
+        <button class="btn btn-danger btn-sm" onclick="showCancelConfirm(${b.id})">キャンセル</button>
+      </div>
+      <div class="cancel-confirm" id="cancelconfirm-${b.id}" onclick="event.stopPropagation()">
+        <div class="cc-text">本当にキャンセルしますか？</div>
+        <div class="cc-actions">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="hideCancelConfirm(${b.id})">戻る</button>
+          <button class="btn btn-sm" style="flex:2;background:var(--red);color:#fff;border:none;" onclick="cancelBookingUI(${b.id})">キャンセルする</button>
+        </div>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+/** 予約カードタップ時：詳細を大きく表示するモーダルを開く */
+function openDetailModal(id) {
+  const b = Store.getBooking(id);
+  if (!b) return;
+  const isCancelled = b.status === STATUS.CANCELLED;
+  const canEdit = b.status === STATUS.PENDING;
+
+  const rows = [
+    { icon: "📅", label: "日付", value: b.date },
+    { icon: "🕐", label: "時間枠", value: b.time },
+    { icon: "🚛", label: "車両", value: b.vehicle },
+    { icon: "🗑", label: "ごみの種類", value: b.waste },
+    { icon: "📦", label: "量", value: `${b.volume}㎥` },
+  ];
+  if (b.status === STATUS.APPROVED && b.pit !== null) {
+    rows.push({ icon: "📍", label: "割り当てピット", value: PIT_DEFAULTS[b.pit].name });
+  }
+  if (b.email) rows.push({ icon: "📧", label: "メールアドレス", value: b.email, small: true });
+
+  const rowsHtml = rows.map((r) =>
+    `<div class="detail-row"><div class="detail-row-icon">${r.icon}</div><div class="detail-row-content"><div class="detail-row-label">${r.label}</div><div class="detail-row-value${r.small ? " small" : ""}">${r.value}</div></div></div>`
+  ).join("");
+
+  const noteHtml = b.note
+    ? `<div class="detail-row"><div class="detail-row-icon">📝</div><div class="detail-row-content"><div class="detail-row-label">備考</div><div class="detail-note-box">${b.note}</div></div></div>`
+    : "";
+
+  const rejectHtml = (b.status === STATUS.REJECTED && b.rejectReason)
+    ? `<div class="detail-row"><div class="detail-row-icon">❌</div><div class="detail-row-content"><div class="detail-row-label">却下理由</div><div class="detail-reject-box">${b.rejectReason}</div></div></div>`
+    : "";
+
+  const footerHtml = !isCancelled
+    ? `<div class="detail-modal-footer" id="detail-footer-${b.id}">
+        ${canEdit ? `<button class="btn btn-outline btn-sm" style="flex:1" onclick="closeDetailModal();openEdit(${b.id})">変更する</button>` : ""}
+        <button class="btn btn-danger btn-sm" style="flex:1" onclick="showDetailCancelConfirm(${b.id})">キャンセル</button>
+      </div>
+      <div class="detail-modal-footer" id="detail-cancel-confirm-${b.id}" style="display:none;flex-direction:column;align-items:stretch;">
+        <div class="cc-text" style="margin-bottom:8px;">本当にキャンセルしますか？</div>
+        <div class="cc-actions">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="hideDetailCancelConfirm(${b.id})">戻る</button>
+          <button class="btn btn-sm" style="flex:1;background:var(--red);color:#fff;border:none;" onclick="cancelBookingUI(${b.id});closeDetailModal()">キャンセルする</button>
+        </div>
+      </div>`
+    : `<div class="detail-modal-footer"><div style="font-size:13px;color:var(--red);font-weight:600;">キャンセル済みの予約です</div></div>`;
+
+  document.getElementById("detailModalContent").innerHTML = `
+    <div class="detail-modal-header">
+      <div class="detail-modal-company">${b.company}</div>
+      <div class="detail-modal-vehicle">${b.vehicle}</div>
+      <div class="detail-modal-badge"><span class="badge ${b.status}">${STATUS_LABEL_TRANSPORT[b.status] || b.status}</span></div>
+    </div>
+    <div class="detail-modal-body">${rowsHtml}${noteHtml}${rejectHtml}</div>
+    ${footerHtml}
+  `;
+  document.getElementById("detailModal").classList.add("open");
+}
+
+function closeDetailModal() {
+  document.getElementById("detailModal").classList.remove("open");
+}
+
+function showDetailCancelConfirm(id) {
+  document.getElementById("detail-footer-" + id).style.display = "none";
+  document.getElementById("detail-cancel-confirm-" + id).style.display = "flex";
+}
+function hideDetailCancelConfirm(id) {
+  document.getElementById("detail-footer-" + id).style.display = "flex";
+  document.getElementById("detail-cancel-confirm-" + id).style.display = "none";
+}
+
+function showCancelConfirm(id) {
+  document.getElementById("cancelconfirm-" + id).style.display = "block";
+  document.getElementById("myactions-" + id).style.display = "none";
+}
+function hideCancelConfirm(id) {
+  document.getElementById("cancelconfirm-" + id).style.display = "none";
+  document.getElementById("myactions-" + id).style.display = "flex";
+}
+
+function cancelBookingUI(id) {
+  const b = Store.cancelBooking(id);
+  if (!b) return;
+  renderMyBookings();
+  renderTSlots();
+  renderDashboard();
+  if (document.getElementById("f-date").value === b.date) renderBookings();
+  if (document.getElementById("t-date").value === b.date) renderPitStatus(b.date);
+}
+
+function openEdit(id) {
+  editingId = id;
+  const b = Store.getBooking(id);
+  document.getElementById("edit-date").value = b.date;
+  document.getElementById("edit-slot").innerHTML = TIMES.map((t, i) => `<option value="${i}"${b.time === t ? " selected" : ""}>${t}</option>`).join("");
+  document.getElementById("edit-note").value = b.note || "";
+  document.getElementById("editModal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("editModal").classList.remove("open");
+  editingId = null;
+}
+
+function saveEdit() {
+  Store.updateBooking(editingId, {
+    date: document.getElementById("edit-date").value,
+    time: TIMES[parseInt(document.getElementById("edit-slot").value)],
+    note: document.getElementById("edit-note").value,
+  });
+  closeModal();
+  renderMyBookings();
+  renderTSlots();
+}
+
+// =====================================================
+// 工場側 : 予約一覧・承認
+// =====================================================
+function renderBookings() {
+  const date = document.getElementById("f-date").value;
+  const list = Store.getBookingsByDate(date).sort((a, b) => {
+    const so = (STATUS_SORT_ORDER[a.status] || 0) - (STATUS_SORT_ORDER[b.status] || 0);
+    if (so !== 0) return so;
+    return TIMES.indexOf(a.time) - TIMES.indexOf(b.time);
+  });
+  const el = document.getElementById("f-bookingList");
+  if (!list.length) { el.innerHTML = `<div class="empty-state">この日の予約はありません</div>`; updateBulkBar(); return; }
+
+  const remains = Store.getPitRemains(date);
+  const pitOptions = PIT_DEFAULTS.map((p, i) => `<option value="${i}">${p.name}（残 ${remains[i].toFixed(1)}㎥）</option>`).join("");
+
+  // まとめ承認バーのピット選択肢を更新
+  const bp = document.getElementById("bulkPit");
+  const bpVal = bp.value;
+  bp.innerHTML = `<option value="">ピットを選択（まとめ承認用）</option><option value="-1">ピットは個別に設定</option>${pitOptions}`;
+  bp.value = bpVal;
+
+  el.innerHTML = list.map((b) => {
+    const isPending = b.status === STATUS.PENDING;
+    const isCancelled = b.status === STATUS.CANCELLED;
+    const chkHtml = isPending
+      ? `<input type="checkbox" class="bk-check" id="chk-${b.id}" onchange="updateBulkBar()"/>`
+      : `<input type="checkbox" class="bk-check" disabled/>`;
+    const pitHtml = isPending
+      ? `<div class="pit-sel"><label>ピット割り当て（個別）</label><select id="pit-${b.id}"><option value="">選択してください</option>${pitOptions}</select></div>`
+      : (!isCancelled && b.pit !== null ? `<div class="approved-pit">✓ ${PIT_DEFAULTS[b.pit].name}</div>` : "");
+    const actHtml = isPending
+      ? `<div class="bk-actions"><button class="act-btn approve" onclick="approveBookingUI(${b.id})">承認する</button><button class="act-btn reject" onclick="showRejectForm(${b.id})">却下</button></div>
+      <div class="reject-form" id="reject-form-${b.id}" style="display:none;">
+        <textarea class="reject-reason" id="reject-reason-${b.id}" placeholder="却下理由を入力してください（運搬側に表示されます）"></textarea>
+        <div class="reject-actions">
+          <button class="btn btn-outline btn-sm" onclick="hideRejectForm(${b.id})">戻る</button>
+          <button class="btn btn-sm" style="background:var(--red);color:#fff;border:none;" onclick="rejectBookingUI(${b.id})">却下する</button>
+        </div>
+      </div>
+      <div class="notify-note">承認すると ${b.email} に通知が送られます（サーバー実装後）</div>`
+      : b.status === STATUS.REJECTED && b.rejectReason ? `<div class="notify-note" style="color:var(--red);">却下理由: ${b.rejectReason}</div>`
+      : isCancelled ? `<div class="notify-note" style="color:var(--red);font-weight:600;">⚠️ 運搬側よりキャンセルされました</div>` : "";
+    return `<div class="bk-card-wrap">
+      ${chkHtml}
+      <div class="bk-card ${b.status}">
+        <div class="bk-header"><div class="bk-title bk-title-clickable" onclick="openFactoryDetailModal(${b.id})">${b.company} / ${b.vehicle}</div><span class="badge ${b.status}">${STATUS_LABEL_FACTORY[b.status]}</span></div>
+        <div class="bk-meta">🕐 ${b.time}<br>🗑 ${b.waste}　📦 ${b.volume}㎥${b.note ? `<br>📝 ${b.note}` : ""}<br>📧 ${b.email}</div>
+        ${pitHtml}${actHtml}
+      </div>
+    </div>`;
+  }).join("");
+  updateBulkBar();
+}
+
+/** 工場側：予約タイトルタップで詳細を大きく表示するモーダルを開く */
+function openFactoryDetailModal(id) {
+  const b = Store.getBooking(id);
+  if (!b) return;
+
+  const rows = [
+    { icon: "📅", label: "日付", value: b.date },
+    { icon: "🕐", label: "時間枠", value: b.time },
+    { icon: "🏢", label: "業者名", value: b.company },
+    { icon: "🚛", label: "車両", value: b.vehicle },
+    { icon: "🗑", label: "ごみの種類", value: b.waste },
+    { icon: "📦", label: "量", value: `${b.volume}㎥` },
+    { icon: "📧", label: "メールアドレス", value: b.email || "未入力", small: true },
+  ];
+  if (b.pit !== null) {
+    rows.push({ icon: "📍", label: "割り当てピット", value: PIT_DEFAULTS[b.pit].name });
+  }
+
+  const rowsHtml = rows.map((r) =>
+    `<div class="detail-row"><div class="detail-row-icon">${r.icon}</div><div class="detail-row-content"><div class="detail-row-label">${r.label}</div><div class="detail-row-value${r.small ? " small" : ""}">${r.value}</div></div></div>`
+  ).join("");
+
+  const noteHtml = b.note
+    ? `<div class="detail-row"><div class="detail-row-icon">📝</div><div class="detail-row-content"><div class="detail-row-label">備考</div><div class="detail-note-box">${b.note}</div></div></div>`
+    : "";
+
+  const rejectHtml = (b.status === STATUS.REJECTED && b.rejectReason)
+    ? `<div class="detail-row"><div class="detail-row-icon">❌</div><div class="detail-row-content"><div class="detail-row-label">却下理由</div><div class="detail-reject-box">${b.rejectReason}</div></div></div>`
+    : "";
+
+  document.getElementById("detailModalContent").innerHTML = `
+    <div class="detail-modal-header">
+      <div class="detail-modal-company">${b.company}</div>
+      <div class="detail-modal-vehicle">${b.vehicle}</div>
+      <div class="detail-modal-badge"><span class="badge ${b.status}">${STATUS_LABEL_FACTORY[b.status]}</span></div>
+    </div>
+    <div class="detail-modal-body">${rowsHtml}${noteHtml}${rejectHtml}</div>
+    <div class="detail-modal-footer"><button class="btn btn-outline btn-sm" style="flex:1" onclick="closeDetailModal()">閉じる</button></div>
+  `;
+  document.getElementById("detailModal").classList.add("open");
+}
+
+function getCheckedIds() {
+  const date = document.getElementById("f-date").value;
+  return Store.getPendingBookings(date)
+    .map((b) => b.id)
+    .filter((id) => {
+      const el = document.getElementById("chk-" + id);
+      return el && el.checked;
+    });
+}
+
+function updateBulkBar() {
+  const ids = getCheckedIds();
+  const cnt = document.getElementById("bulkCount");
+  const btn = document.getElementById("bulkApproveBtn");
+  if (ids.length > 0) {
+    cnt.style.display = "inline";
+    cnt.textContent = `${ids.length}件選択中`;
+    btn.disabled = false;
+  } else {
+    cnt.style.display = "none";
+    btn.disabled = true;
+  }
+  const date = document.getElementById("f-date").value;
+  const pendingCount = Store.getPendingBookings(date).length;
+  const allChk = document.getElementById("checkAll");
+  if (allChk) allChk.checked = pendingCount > 0 && ids.length === pendingCount;
+}
+
+function toggleCheckAll() {
+  const allChk = document.getElementById("checkAll");
+  const date = document.getElementById("f-date").value;
+  Store.getPendingBookings(date).forEach((b) => {
+    const el = document.getElementById("chk-" + b.id);
+    if (el) el.checked = allChk.checked;
+  });
+  updateBulkBar();
+}
+
+function bulkApprove() {
+  const ids = getCheckedIds();
+  if (!ids.length) { alert("予約を選択してください"); return; }
+  const pitVal = document.getElementById("bulkPit").value;
+  if (pitVal === "") {
+    alert("まとめ承認用のピットを選択してください\n（個別に設定する場合は「ピットは個別に設定」を選択）");
+    return;
+  }
+  const date = document.getElementById("f-date").value;
+
+  // 個別設定モードの場合、先に全件のピット選択を検証してから一括承認する
+  const pitAssignments = [];
+  for (const id of ids) {
+    if (pitVal === "-1") {
+      const pitEl = document.getElementById("pit-" + id);
+      if (!pitEl || pitEl.value === "") {
+        const b = Store.getBooking(id);
+        alert(`${b.company} のピットが選択されていません`);
+        return;
+      }
+      pitAssignments.push({ id, pit: parseInt(pitEl.value) });
+    } else {
+      pitAssignments.push({ id, pit: parseInt(pitVal) });
+    }
+  }
+  // 容量チェック：選択分を順に割り当てた場合の合計で判定し、超過があれば警告（承認は可能）
+  const simRemains = [...Store.getPitRemains(date)];
+  const overList = [];
+  pitAssignments.forEach(({ id, pit }) => {
+    const b = Store.getBooking(id);
+    simRemains[pit] -= b.volume;
+    if (simRemains[pit] < 0) overList.push(`・${b.company}（${b.volume.toFixed(1)}㎥ → ${PIT_DEFAULTS[pit].name}）`);
+  });
+  if (overList.length) {
+    const msg = `⚠️ 以下の承認でピット残量を超過します\n\n${overList.join("\n")}\n\nこのまままとめて承認しますか？`;
+    if (!confirm(msg)) return;
+  }
+
+  pitAssignments.forEach(({ id, pit }) => Store.approveBooking(id, pit));
+
+  document.getElementById("checkAll").checked = false;
+  renderBookings();
+  renderDashboard();
+  renderMonitor();
+  if (document.getElementById("t-date").value === date) renderPitStatus(date);
+}
+
+function approveBookingUI(id) {
+  const pitEl = document.getElementById("pit-" + id);
+  if (pitEl && pitEl.value === "") { alert("ピットを選択してください"); return; }
+  const pit = pitEl ? parseInt(pitEl.value) : null;
+  const b = Store.getBooking(id);
+
+  // 容量チェック：超過していても警告のうえ承認は可能
+  if (pit !== null) {
+    const remain = Store.getPitRemains(b.date)[pit];
+    if (b.volume > remain) {
+      const over = (b.volume - remain).toFixed(1);
+      if (!confirm(`⚠️ ${PIT_DEFAULTS[pit].name}の残量を超えています\n\n残量: ${remain.toFixed(1)}㎥\n搬入量: ${b.volume.toFixed(1)}㎥（${over}㎥ オーバー）\n\nこのまま承認しますか？`)) return;
+    }
+  }
+
+  Store.approveBooking(id, pit);
+  renderBookings();
+  renderDashboard();
+  renderMonitor();
+  if (document.getElementById("t-date").value === b.date) renderPitStatus(b.date);
+}
+
+function showRejectForm(id) { document.getElementById("reject-form-" + id).style.display = "block"; }
+function hideRejectForm(id) { document.getElementById("reject-form-" + id).style.display = "none"; }
+
+function rejectBookingUI(id) {
+  const reasonEl = document.getElementById("reject-reason-" + id);
+  const reason = reasonEl ? reasonEl.value.trim() : "";
+  if (!reason) { alert("却下理由を入力してください"); return; }
+  Store.rejectBooking(id, reason);
+  renderBookings();
+  renderDashboard();
+}
+
+// =====================================================
+// 工場側 : ダッシュボード
+// =====================================================
+function renderDashboard() {
+  const pt = Store.getPendingBookings(today).length;
+  const at = Store.getApprovedBookings(today).length;
+  const totalVol = Store.getApprovedBookings(today).reduce((s, b) => s + b.volume, 0);
+  const allPending = Store.countPendingAll();
+  document.getElementById("f-dashCards").innerHTML = `
+    <div class="dash-card">
+      <div class="dash-num ${pt > 0 ? "warn" : "ok"}">${pt}</div>
+      <div class="dash-lbl">今日の未承認</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${pt > 0 ? "▼ 承認が必要です" : "✓ すべて対応済み"}</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-num ok">${at}</div>
+      <div class="dash-lbl">今日の承認済み</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">今日の搬入 ${at + pt}件中</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-num" style="color:var(--blue);">${totalVol.toFixed(1)}</div>
+      <div class="dash-lbl">今日の受入量 (㎥)</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">承認済み分の合計</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-num ${allPending > 0 ? "warn" : "ok"}">${allPending}</div>
+      <div class="dash-lbl">全期間 未承認件数</div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">過去・将来を含む</div>
+    </div>`;
+
+  const futureDates = Store.getUpcomingDates(today);
+  if (!futureDates.length) {
+    document.getElementById("f-pendingDates").innerHTML = `<div class="empty-state">今後の予約はありません</div>`;
+    return;
+  }
+  document.getElementById("f-pendingDates").innerHTML = futureDates.map((date) => {
+    const bs = Store.getActiveBookings(date);
+    const pending = bs.filter((b) => b.status === STATUS.PENDING).length;
+    const total = bs.length;
+    const isToday = date === today;
+    const label = DateUtils.formatJaShort(date);
+    let cls = "", bdg = "none", btxt = "予約なし";
+    if (pending > 0) { cls = "has-p"; bdg = "warn"; btxt = `⚠️ 未承認 ${pending}件`; }
+    else if (total > 0) { cls = "all-ok"; bdg = "ok"; btxt = `✅ ${total}件 完了`; }
+    return `<div class="date-item ${cls}" onclick="jumpToBookings('${date}')">
+      <div>
+        <div class="di-date">${isToday ? `<span style="color:var(--blue);font-weight:800;">今日</span> ${label}` : label}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">合計 ${total}件</div>
+      </div>
+      <span class="di-badge ${bdg}">${btxt}</span>
+    </div>`;
+  }).join("");
+}
+
+function jumpToBookings(date) {
+  switchFTab("bookings", "sb-bookings");
+  document.getElementById("f-date").value = date;
+  renderBookings();
+}
+
+// =====================================================
+// 工場側 : 集計
+// =====================================================
+function renderSummary() {
+  const date = document.getElementById("s-sum-date").value;
+  const approved = Store.getApprovedBookings(date);
+  const el = document.getElementById("summaryContent");
+  if (!approved.length) { el.innerHTML = `<div class="empty-state">この日の承認済み搬入はありません</div>`; return; }
+  const totalVol = approved.reduce((s, b) => s + b.volume, 0);
+  const pitSums = PIT_DEFAULTS
+    .map((p, i) => ({ name: p.name, vol: approved.filter((b) => b.pit === i).reduce((s, b) => s + b.volume, 0) }))
+    .filter((p) => p.vol > 0);
+  const wasteMap = {};
+  approved.forEach((b) => { wasteMap[b.waste] = (wasteMap[b.waste] || 0) + b.volume; });
+  const wasteSums = Object.entries(wasteMap).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = `
+    <div class="card"><div class="sec-title">ピット別受入量</div><table class="sum-table"><tr><th>ピット名</th><th class="num">受入量 (㎥)</th></tr>${pitSums.map((p) => `<tr><td>${p.name}</td><td class="num">${p.vol.toFixed(1)}</td></tr>`).join("")}</table><div class="sum-total"><span>合計</span><span>${totalVol.toFixed(1)} ㎥</span></div></div>
+    <div class="card"><div class="sec-title">ごみ種別内訳</div><table class="sum-table"><tr><th>種別</th><th class="num">量 (㎥)</th></tr>${wasteSums.map(([w, v]) => `<tr><td>${w}</td><td class="num">${v.toFixed(1)}</td></tr>`).join("")}</table></div>
+    <div class="card"><div class="sec-title">搬入一覧（${approved.length}件）</div><table class="sum-table"><tr><th>業者 / 車両</th><th>時間</th><th class="num">㎥</th></tr>${approved.map((b) => `<tr><td>${b.company}</td><td style="color:var(--text-muted);font-size:12px;">${b.time}</td><td class="num">${b.volume.toFixed(1)}</td></tr>`).join("")}</table></div>`;
+}
+
+function switchSumTab(tab, el) {
+  document.querySelectorAll(".sum-tab").forEach((t) => t.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("sum-panel-daily").style.display = tab === "daily" ? "block" : "none";
+  document.getElementById("sum-panel-monthly").style.display = tab === "monthly" ? "block" : "none";
+  if (tab === "monthly") renderMonthlySummary();
+}
+
+function moveMonth(delta) {
+  const el = document.getElementById("s-sum-month");
+  el.value = DateUtils.addMonths(el.value, delta);
+  renderMonthlySummary();
+}
+
+function renderMonthlySummary() {
+  const [y, m] = document.getElementById("s-sum-month").value.split("-").map(Number);
+  const approved = Store.getApprovedBookingsByMonth(y, m);
+  const el = document.getElementById("monthlySummaryContent");
+  if (!approved.length) { el.innerHTML = `<div class="empty-state">${y}年${m}月の承認済み搬入はありません</div>`; return; }
+  const totalVol = approved.reduce((s, b) => s + b.volume, 0);
+  const totalCount = approved.length;
+  const dayMap = {};
+  approved.forEach((b) => { dayMap[b.date] = (dayMap[b.date] || 0) + b.volume; });
+  const daySums = Object.entries(dayMap).sort((a, b) => a[0].localeCompare(b[0]));
+  const pitSums = PIT_DEFAULTS
+    .map((p, i) => ({ name: p.name, vol: approved.filter((b) => b.pit === i).reduce((s, b) => s + b.volume, 0), count: approved.filter((b) => b.pit === i).length }))
+    .filter((p) => p.vol > 0);
+  const wasteMap = {};
+  approved.forEach((b) => { wasteMap[b.waste] = (wasteMap[b.waste] || 0) + b.volume; });
+  const wasteSums = Object.entries(wasteMap).sort((a, b) => b[1] - a[1]);
+  const vehicleMap = {};
+  approved.forEach((b) => { vehicleMap[b.vehicle] = (vehicleMap[b.vehicle] || 0) + 1; });
+  const vehicleSums = Object.entries(vehicleMap).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = `
+    <div class="card"><div class="sec-title">${y}年${m}月 サマリー</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+      <div style="background:var(--blue-light);border-radius:var(--rs);padding:12px 14px;"><div style="font-size:22px;font-weight:800;color:var(--blue);">${totalCount}件</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">総搬入件数</div></div>
+      <div style="background:var(--green-light);border-radius:var(--rs);padding:12px 14px;"><div style="font-size:22px;font-weight:800;color:var(--green);">${totalVol.toFixed(1)}㎥</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">総受入量</div></div>
+    </div></div>
+    <div class="card"><div class="sec-title">日別受入量</div><table class="sum-table"><tr><th>日付</th><th class="num">量 (㎥)</th></tr>${daySums.map(([d, v]) => `<tr><td>${d}</td><td class="num">${v.toFixed(1)}</td></tr>`).join("")}</table><div class="sum-total"><span>合計</span><span>${totalVol.toFixed(1)} ㎥</span></div></div>
+    <div class="card"><div class="sec-title">ピット別受入量</div><table class="sum-table"><tr><th>ピット名</th><th class="num">件数</th><th class="num">量 (㎥)</th></tr>${pitSums.map((p) => `<tr><td>${p.name}</td><td class="num">${p.count}件</td><td class="num">${p.vol.toFixed(1)}</td></tr>`).join("")}</table></div>
+    <div class="card"><div class="sec-title">ごみ種別内訳</div><table class="sum-table"><tr><th>種別</th><th class="num">量 (㎥)</th></tr>${wasteSums.map(([w, v]) => `<tr><td>${w}</td><td class="num">${v.toFixed(1)}</td></tr>`).join("")}</table></div>
+    <div class="card"><div class="sec-title">車両別搬入回数</div><table class="sum-table"><tr><th>車両</th><th class="num">回数</th></tr>${vehicleSums.map(([v, c]) => `<tr><td>${v}</td><td class="num">${c}回</td></tr>`).join("")}</table></div>`;
+}
+
+// =====================================================
+// 工場側 : 設定
+// =====================================================
+function loadSettings() {
+  const date = document.getElementById("s-date").value;
+  const remains = Store.getPitRemains(date);
+  document.getElementById("settingsPanel").innerHTML = PIT_DEFAULTS.map((p, i) =>
+    `<div class="stg-row"><div class="stg-lbl">${p.name}</div><input class="stg-input" type="number" id="s-pit-${i}" value="${remains[i].toFixed(1)}" min="0" max="${p.max}" step="0.5"/><div class="stg-unit">㎥</div></div>`
+  ).join("");
+  const caps = Store.getSlotCaps(date);
+  document.getElementById("slotSettingsPanel").innerHTML = TIMES.map((t, i) =>
+    `<div class="stg-row"><div class="stg-lbl" style="font-size:12px;">${t}</div><input class="stg-input" type="number" id="s-slot-${i}" value="${caps[i]}" min="0" max="20" step="1"/><div class="stg-unit">枠</div></div>`
+  ).join("");
+  document.getElementById("saveOk").style.display = "none";
+}
+
+function saveSettings() {
+  const date = document.getElementById("s-date").value;
+  const pitValues = PIT_DEFAULTS.map((_, i) => parseFloat(document.getElementById("s-pit-" + i).value));
+  const slotCaps = TIMES.map((_, i) => parseInt(document.getElementById("s-slot-" + i).value));
+  Store.saveDaySettings(date, pitValues, slotCaps);
+  document.getElementById("saveOk").style.display = "block";
+  if (document.getElementById("t-date").value === date) { renderPitStatus(date); renderTSlots(); }
+}
+
+// =====================================================
+// 工場側 : モニター
+// =====================================================
+function monUpdateClock() {
+  const now = new Date();
+  const el = document.getElementById("monTopTime");
+  if (el) el.textContent = `${DateUtils.pad2(now.getHours())}:${DateUtils.pad2(now.getMinutes())}`;
+}
+
+function monCurrentSlot() {
+  const now = new Date();
+  const total = now.getHours() * 60 + now.getMinutes();
+  for (let i = 0; i < TIMES.length; i++) {
+    if (total >= (8 + i) * 60 && total < (9 + i) * 60) return i;
+  }
+  return -1;
+}
+
+function renderMonitor() {
+  const ts = today;
+  const de = document.getElementById("monTopDate");
+  if (de) de.textContent = DateUtils.formatJa(ts);
+  const tb = Store.getApprovedBookings(ts);
+  const remains = Store.getPitRemains(ts);
+  const pe = document.getElementById("monPitRow");
+  if (pe) pe.innerHTML = PIT_DEFAULTS.map((p, i) => {
+    const rem = remains[i];
+    const up = Math.min(((p.max - rem) / p.max) * 100, 100);
+    const rp = Math.max(100 - up, 0);
+    const cls = rp > 50 ? "plenty" : rp > 20 ? "mid" : "low";
+    return `<div class="mon-pit"><div class="mon-pit-name">${p.name}</div><div class="mpbar"><div class="mpbar-used" style="width:${up}%"></div><div class="mpbar-rem ${cls}" style="left:${up}%;width:${rp}%"></div></div><div class="mon-pit-num">残 <span>${rem.toFixed(1)}㎥</span></div></div>`;
+  }).join("");
+  const cs = monCurrentSlot();
+  const se = document.getElementById("monSchedule");
+  if (se) se.innerHTML = TIMES.map((t, i) => {
+    const items = tb.filter((b) => b.time === t);
+    const isCur = i === cs;
+    const hasB = items.length > 0;
+    const content = hasB
+      ? `<div class="mon-items">${items.map((b) => `<div class="mon-item${isCur ? " cur" : ""}"><div class="mon-waste">${b.waste}</div><div class="mon-tags"><div class="mon-tag">🚛 <span>${b.vehicle}</span></div>${b.pit !== null ? `<div class="mon-tag">📍 <span>${PIT_DEFAULTS[b.pit].name}</span></div>` : ""}<div class="mon-vol">${b.volume.toFixed(1)}㎥</div></div></div>`).join("")}</div>`
+      : `<div class="mon-empty">—</div>`;
+    return `<div class="mon-row"><div class="mon-tl"><div class="mon-tt${isCur ? " cur" : ""}">${t.replace("〜", "〜<br>")}</div></div><div class="mon-con"><div class="mon-dot${isCur ? " cur" : hasB ? " has" : ""}"></div><div class="mon-line"></div></div><div class="mon-ct">${content}</div></div>`;
+  }).join("");
+}
+
+setInterval(() => { monUpdateClock(); renderMonitor(); }, 10000);
+
+// =====================================================
+// 工場側 : 業者マスタ
+// =====================================================
+function renderVendorList() {
+  const el = document.getElementById("vendorList");
+  if (!el) return;
+  const vendors = Store.getVendors();
+  if (!vendors.length) { el.innerHTML = `<div class="empty-state">登録済みの業者はありません</div>`; return; }
+  el.innerHTML = `<div class="vendor-list">${vendors.map((v) => `
+    <div class="vendor-item" id="vendor-${v.id}">
+      <div class="vendor-name">${v.name}</div>
+      <div class="vendor-vehicle">🚛 ${v.vehicle || "未設定"}</div>
+      <div class="vendor-email">📧 ${v.email || "—"}</div>
+      <button class="vendor-del" onclick="deleteVendorUI(${v.id})" title="削除">✕</button>
+    </div>`).join("")}</div>`;
+  updateCompanySelect();
+}
+
+function addVendorUI() {
+  const name = document.getElementById("v-name").value.trim();
+  const vehicle = document.getElementById("v-vehicle").value;
+  const email = document.getElementById("v-email").value.trim();
+  const result = Store.addVendor({ name, vehicle, email });
+  if (!result.ok) { alert(result.error); return; }
+  document.getElementById("v-name").value = "";
+  document.getElementById("v-vehicle").value = "";
+  document.getElementById("v-email").value = "";
+  renderVendorList();
+}
+
+function deleteVendorUI(id) {
+  const v = Store.getVendor(id);
+  if (!v) return;
+  if (!confirm(`「${v.name}」を削除しますか？`)) return;
+  Store.deleteVendor(id);
+  renderVendorList();
+}
+
+function updateCompanySelect() {
+  const sel = document.getElementById("t-company");
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">選択してください</option><option value="__manual__">✏️ 手入力する</option>${Store.getVendors().map((v) => `<option value="${v.name}">${v.name}</option>`).join("")}`;
+  if (cur) sel.value = cur;
+}
+
+function onCompanyChange() {
+  const sel = document.getElementById("t-company");
+  const manual = document.getElementById("t-company-manual");
+  if (sel.value === "__manual__") {
+    manual.style.display = "block";
+    manual.focus();
+    document.getElementById("t-vehicle").value = "";
+    document.getElementById("t-email").value = "";
+  } else {
+    manual.style.display = "none";
+    const v = Store.findVendorByName(sel.value);
+    if (v && v.vehicle) document.getElementById("t-vehicle").value = v.vehicle;
+    if (v && v.email) document.getElementById("t-email").value = v.email;
+  }
+}
+
+// =====================================================
+// 配車表CSV出力
+// =====================================================
+function exportDispatch() {
+  const date = document.getElementById("f-date").value;
+  const approved = Store.getApprovedBookings(date);
+  if (!approved.length) { alert("この日の承認済み予約がありません"); return; }
+  const header = ["日付", "時間", "業者名", "車両", "ごみの種類", "量(㎥)", "ピット", "備考"];
+  const rows = approved.map((b) => [
+    b.date, b.time, b.company, b.vehicle, b.waste, b.volume,
+    b.pit !== null ? PIT_DEFAULTS[b.pit].name : "未割当",
+    b.note || "",
+  ]);
+  const csv = [header, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const bom = "\uFEFF";
+  const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `配車表_${date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// =====================================================
+// 初期描画
+// =====================================================
+renderPitStatus(today);
+renderTSlots();
+renderDashboard();
+renderBookings();
+renderSummary();
+loadSettings();
+monUpdateClock();
+renderVendorList();
+
+</script>
+
+
+</body>
+</html>
